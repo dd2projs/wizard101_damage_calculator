@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wizard101 Damage Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root {
+    --bg:      #080b14;
+    --surface: #0d1326;
+    --card:    #111b35;
+    --border:  #1e2d54;
+    --accent:  #c9a84c;
+    --accent2: #7b9cdf;
+    --red:     #c96060;
+    --green:   #5dba8e;
+    --text:    #d4ddf5;
+    --muted:   #5a6a90;
+    --glow:    rgba(201,168,76,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    padding: 20px 16px 40px;
+    background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(123,156,223,0.07) 0%, transparent 70%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 2 L58 16 L58 44 L30 58 L2 44 L2 16 Z' fill='none' stroke='%231e2d54' stroke-width='0.4' opacity='0.3'/%3E%3C/svg%3E");
+}
+
+h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: 3px;
+    margin-bottom: 2px;
+    text-shadow: 0 0 30px rgba(201,168,76,0.4);
+}
+.subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+}
+.header-rule {
+    width: 180px; border: none;
+    border-top: 1px solid var(--accent);
+    margin: 6px auto 18px; opacity: 0.35;
+}
+
+/* ── layout ── */
+.grid {
+    display: grid;
+    grid-template-columns: 260px 1fr 270px;
+    gap: 14px;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+@media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .col-output { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+}
+
+.panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+}
+.panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+}
+.panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* ── stat rows ── */
+.stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    gap: 6px;
+}
+.stat-label { font-size: 14px; color: var(--text); flex: 1; }
+.stat-label small { display: block; color: var(--muted); font-size: 11px; font-style: italic; }
+
+input[type="number"] {
+    width: 74px;
+    padding: 4px 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    font-size: 14px;
+    font-family: 'Crimson Pro', serif;
+    text-align: right;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+    flex-shrink: 0;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--glow);
+}
+input.invalid {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 2px rgba(201,96,96,0.2) !important;
+}
+.field-error {
+    font-size: 11px;
+    color: var(--red);
+    font-style: italic;
+    margin-top: -4px;
+    margin-bottom: 4px;
+    text-align: right;
+}
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+
+.section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin: 12px 0 6px;
+}
+
+/* ── buff slots ── */
+.buff-slot {
+    display: grid;
+    grid-template-columns: 56px auto auto auto auto auto;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 5px;
+}
+.buff-val-input {
+    width: 56px !important;
+    font-size: 13px !important;
+    padding: 3px 5px !important;
+    text-align: center !important;
+}
+.buff-pct { font-size: 13px; color: var(--muted); }
+
+.btn-icon {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    width: 25px; height: 25px;
+    border-radius: 4px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    font-family: monospace;
+    flex-shrink: 0;
+}
+.btn-icon:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+
+.count {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    width: 20px;
+    text-align: center;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+.count.zero { color: var(--muted); }
+
+.remove-slot-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    transition: color 0.15s;
+}
+.remove-slot-btn:hover { color: var(--red); }
+
+.add-slot-btn {
+    width: 100%;
+    margin-top: 3px;
+    padding: 4px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Crimson Pro', serif;
+}
+.add-slot-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+/* ── help panel ── */
+.help-toggle {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+}
+.help-toggle:hover { border-color: var(--accent2); color: var(--accent2); }
+.help-toggle .arrow { float: right; transition: transform 0.2s; display: inline-block; }
+.help-toggle.open .arrow { transform: rotate(90deg); }
+.help-body {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 13px 15px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+}
+.help-body.visible { display: block; }
+.help-body h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 10px 0 4px;
+}
+.help-body h3:first-child { margin-top: 0; }
+.help-body p { margin-bottom: 6px; color: var(--muted); }
+.help-body strong { color: var(--text); font-weight: 600; }
+.help-body a { color: var(--accent2); text-decoration: none; }
+.help-body a:hover { text-decoration: underline; }
+
+/* ── output ── */
+.output-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+.output-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+}
+.output-row:last-child { margin-bottom: 0; }
+.output-key {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.output-val { font-family: 'Cinzel', serif; font-size: 17px; color: var(--text); }
+.output-val.big  { font-size: 21px; color: var(--accent); text-shadow: 0 0 18px rgba(201,168,76,0.4); }
+.output-val.crit { color: #e88c4a; }
+.output-val.exp  { color: var(--accent2); }
+
+.crit-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 5px;
+}
+.crit-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.crit-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), #e88c4a);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.kill-badge {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-align: center;
+    padding: 9px;
+    border-radius: 7px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+.kill-badge.guaranteed { background: rgba(61,122,92,0.22);  color: var(--green); border: 1px solid #3d7a5c; }
+.kill-badge.needs-crit { background: rgba(122,104,32,0.22); color: #d4a825;      border: 1px solid #7a6820; }
+.kill-badge.no         { background: rgba(122,46,46,0.22);  color: var(--red);   border: 1px solid #7a2e2e; }
+
+.formula-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+}
+.formula-box .f-title {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+}
+.formula-box .step { display: flex; gap: 8px; align-items: baseline; }
+.formula-box .sn {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    color: var(--accent);
+    flex-shrink: 0;
+    width: 16px;
+}
+.formula-box code { font-size: 11px; color: var(--accent2); font-style: italic; }
+
+.reset-btn {
+    width: 100%;
+    padding: 8px;
+    background: transparent;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+    border-radius: 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 10px;
+}
+.reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+</style>
+</head>
+<body>
+
+<h1>✦ WIZARD101 ✦</h1>
+<p class="subtitle">Damage Calculator</p>
+<hr class="header-rule">
+
+<!-- ── Help ── -->
+<div style="max-width:1080px; margin: 0 auto 14px;">
+    <button class="help-toggle" id="help-toggle" onclick="toggleHelp()">
+        ✦ How to Use <span class="arrow">›</span>
+    </button>
+    <div class="help-body" id="help-body">
+        <h3>Quick Start</h3>
+        <p>Fill in your stats on the left, enter your spell's base damage, set the enemy info, then hit <strong>+</strong> on any buffs you have active. Results update instantly.</p>
+
+        <h3>Character Stats</h3>
+        <p><strong>Damage %</strong> — The top number in the damage section of your character stat screen.</p>
+        <p><strong>Flat Damage</strong> — The bottom number in the damage section of your character stat screen (shows as +N).</p>
+        <p><strong>Aura Bonus %</strong> — If you have an outgoing damage aura active (like Furnace or Galvanic Field), enter its bonus here.</p>
+        <p><strong>Pierce %</strong> — Found in the advanced stats screen. Reduces each shield's effectiveness first (e.g. 7% pierce turns a 50% tower shield into a 43% tower shield). Any pierce beyond what the shields absorb then carries into the enemy's % Resist. Has no effect on flat resist or vulnerabilities.</p>
+        <p><strong>Crit Rating</strong> — The raw number from your character stat screen, not a percentage.</p>
+
+        <h3>Spell Damage</h3>
+        <p>For spells with a damage range (e.g. 400–460), fill in <strong>Min</strong> and <strong>Max</strong>. For a single fixed value, use <strong>Static</strong> — this overrides Min/Max. Base damage can be found by hovering the card in-game or on the <a href="https://wizard101.fandom.com/wiki/Wizard101_Wiki" target="_blank">Wizard101 Wiki</a>.</p>
+
+        <h3>Buffs &amp; Debuffs</h3>
+        <p>Each row has an editable <strong>%</strong> field — set it to match your actual buff value (e.g. 78 for a Feint). Use <strong>+/−</strong> to stack multiples of the same buff, <strong>✕</strong> to remove a row, or <strong>+ Add</strong> to create a new one.</p>
+        <p><strong>Global / Bubble</strong> — If a field spell is active (Wyldfire, Darkwind, Balefrost, etc.), add it here.</p>
+
+        <h3>Enemy Stats</h3>
+        <p><strong>Resist %</strong> — Visible on the enemy's card in battle. Negative means they're vulnerable to your school.</p>
+        <p><strong>Flat Resist</strong> — Uncommon. Some bosses take a flat amount off incoming damage on top of their % resist. Usually noted on the wiki if it applies.</p>
+        <p><strong>Crit Block Rating</strong> — The enemy's raw block rating, found on the <a href="https://wizard101.fandom.com/wiki/Wizard101_Wiki" target="_blank">Wizard101 Wiki</a> enemy page. Combined with your Crit Rating, the calculator works out your real crit chance and damage multiplier. Leave blank to skip crit calculations.</p>
+        <p><strong>Enemy HP</strong> — Optional. The kill check tells you if normal damage is enough, or if you need a crit.</p>
+    </div>
+</div>
+
+<div class="grid">
+
+<!-- ── COL 1: Stats / Spell / Enemy ── -->
+<div class="panel">
+    <div class="panel-title">Character Stats</div>
+
+    <div class="stat-row">
+        <label class="stat-label" for="gear">Damage %<small>gear + pet + jewels</small></label>
+        <input type="number" id="gear" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="flat">Flat Damage<small>jewels; added after gear%</small></label>
+        <input type="number" id="flat" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="aura">Aura Bonus %<small>Furnace, Galvanic Field, etc.</small></label>
+        <input type="number" id="aura" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="pierce">Pierce %</label>
+        <input type="number" id="pierce" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="critrating">Crit Rating<small>from character stat screen</small></label>
+        <input type="number" id="critrating" min="0" placeholder="0">
+    </div>
+
+    <hr class="divider">
+    <div class="panel-title">Spell</div>
+
+    <div class="stat-row">
+        <label class="stat-label" for="min">Min Damage</label>
+        <input type="number" id="min" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="max">Max Damage</label>
+        <input type="number" id="max" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="static">Static Damage<small>overrides min/max</small></label>
+        <input type="number" id="static" min="0" placeholder="0">
+    </div>
+
+    <hr class="divider">
+    <div class="panel-title">Enemy</div>
+
+    <div class="stat-row">
+        <label class="stat-label" for="resist">Resist %<small>negative = vulnerability</small></label>
+        <input type="number" id="resist" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="flatresist">Flat Resist<small>subtracted before % resist; pierce doesn't reduce this</small></label>
+        <input type="number" id="flatresist" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="blockrating">Crit Block Rating<small>from wiki; leave blank to skip</small></label>
+        <input type="number" id="blockrating" min="0" placeholder="—">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="hp">Enemy HP<small>for kill check</small></label>
+        <input type="number" id="hp" min="0" placeholder="0">
+    </div>
+</div>
+
+<!-- ── COL 2: Buffs ── -->
+<div class="panel">
+    <div class="panel-title">Buffs &amp; Debuffs
+        <span style="font-family:'Crimson Pro',serif; font-weight:400; font-style:italic; font-size:11px; color:var(--muted); letter-spacing:0; text-transform:none; float:right; padding-top:1px;">
+            Edit % freely · ✕ to remove
+        </span>
+    </div>
+
+    <div class="section-label">⚔ Blades <span style="color:var(--muted);font-size:10px;">(caster — positive, multiplicative)</span></div>
+    <div id="blades"></div>
+    <button class="add-slot-btn" onclick="addSlot('blades','blade')">+ Add Blade</button>
+
+    <div class="section-label">🔻 Traps <span style="color:var(--muted);font-size:10px;">(on enemy — positive, multiplicative)</span></div>
+    <div id="traps"></div>
+    <button class="add-slot-btn" onclick="addSlot('traps','trap')">+ Add Trap</button>
+
+    <div class="section-label">💀 Weakness <span style="color:var(--muted);font-size:10px;">(on caster — negative)</span></div>
+    <div id="weak"></div>
+    <button class="add-slot-btn" onclick="addSlot('weak','weak')">+ Add Weakness</button>
+
+    <div class="section-label">🛡 Shields <span style="color:var(--muted);font-size:10px;">(on enemy — negative)</span></div>
+    <div id="shields"></div>
+    <button class="add-slot-btn" onclick="addSlot('shields','shield')">+ Add Shield</button>
+
+    <div class="section-label">🌐 Global / Bubble <span style="color:var(--muted);font-size:10px;">(field effect — positive)</span></div>
+    <div id="globals"></div>
+    <button class="add-slot-btn" onclick="addSlot('globals','global')">+ Add Global</button>
+
+    <button class="reset-btn" onclick="resetAll()">↺ Reset All Counts</button>
+</div>
+
+<!-- ── COL 3: Output ── -->
+<div class="panel col-output">
+    <div class="panel-title">Result</div>
+
+    <div class="output-block">
+        <div class="output-row">
+            <span class="output-key">Normal</span>
+            <span class="output-val big" id="out-normal">—</span>
+        </div>
+        <div class="output-row">
+            <span class="output-key">Critical</span>
+            <span class="output-val crit" id="out-crit">—</span>
+        </div>
+        <div class="output-row">
+            <span class="output-key">Expected</span>
+            <span class="output-val exp" id="out-expected">—</span>
+        </div>
+    </div>
+
+    <div class="output-block" id="crit-stats-block">
+        <div class="crit-label-row">
+            <span>Crit Chance</span>
+            <span id="out-critpct">—</span>
+        </div>
+        <div class="crit-bar"><div class="crit-fill" id="crit-fill" style="width:0%"></div></div>
+        <div class="crit-label-row" style="margin-top:8px;">
+            <span>Crit Multiplier</span>
+            <span id="out-critmult">—</span>
+        </div>
+    </div>
+
+    <div id="kill-box"></div>
+
+    <div class="formula-box">
+        <div class="f-title">Formula — Order of Operations</div>
+        <div class="step"><span class="sn">1.</span><span><code>(base × (1+gear%) + flat)</code></span></div>
+        <div class="step"><span class="sn">2.</span><span><code>× (1+aura%)</code></span></div>
+        <div class="step"><span class="sn">3.</span><span><code>× blades</code> — each × (1+blade%)</span></div>
+        <div class="step"><span class="sn">4.</span><span><code>× global</code> — bubble × (1+global%)</span></div>
+        <div class="step"><span class="sn">5.</span><span><code>× weakness</code> — each × (1−weak%)</span></div>
+        <div class="step"><span class="sn">6.</span><span><code>× traps</code> — each × (1+trap%)</span></div>
+        <div class="step"><span class="sn">7.</span><span><code>× shields</code> — each: × (1−max(0, shield%−pierce%))</span></div>
+        <div class="step"><span class="sn">8.</span><span><code>− flatResist</code></span></div>
+        <div class="step"><span class="sn">9.</span><span><code>× (1−effResist%)</code> — pierce carries into resist only if it exceeds total shield coverage</span></div>
+        <div class="step"><span class="sn">10.</span><span><code>× critMult</code> = <code>2 − 3b/(c+3b)</code> if crit</span></div>
+    </div>
+</div>
+
+</div><!-- .grid -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// CRIT SYSTEM (PvE, post-2020 Fall Update — Ravenwood Academy / KI dev Ratbeard)
+//
+//   c = player's Crit Rating (raw, from stat screen)
+//   b = enemy's Crit Block Rating (raw, from wiki)
+//
+//   Crit Chance  = 3c / (3c + b)   capped at 95%
+//   Crit Mult    = 2 − (3b / (c + 3b))   ranges from 1.0 (fully blocked) to 2.0 (no block)
+//
+//   These are independent. Crit Chance is the probability of rolling a crit.
+//   Crit Mult is the damage multiplier when a crit lands.
+//   Expected damage = normal × (1 − critChance) + critDmg × critChance
+//
+// DAMAGE FORMULA (official KI order of operations):
+//   floor( base × (1+gear%) + flat )   ← gear% on base only; flat added after, not boosted by gear
+//   × (1+aura%)
+//   × blades (each: × (1+blade%))
+//   × global
+//   × weakness (each: × (1−weak%))
+//   × traps (each: × (1+trap%))
+//   × shields (each: × (1−shield%))
+//   − flatResist                        ← flat subtraction; pierce does NOT reduce this
+//   × (1 − effResist%)                 ← effResist = max(0, resist − pierce) if resist > 0, else resist
+//   floor at each step
+//
+// KILL CHECK:
+//   Based on normal damage vs HP — no assumptions about crits.
+//   "Guaranteed Kill"  → normal hit kills (normalMin >= hp)
+//   "Needs Crit"       → normal doesn't kill but crit does (critMin >= hp)
+//   "Not a Kill"       → even a crit won't kill
+// ─────────────────────────────────────────────────────────────────────────────
+
+const sections = { blade: [], trap: [], weak: [], shield: [], global: [] };
+let slotIdCounter = 0;
+
+const DEFAULTS = {
+    blade:  [15, 25, 35, 45],
+    trap:   [30, 40, 70, 75],
+    weak:   [25, 35],
+    shield: [10, 20, 30, 40, 50, 70, 80],
+    global: [25, 35],
+};
+
+const CONTAINER = {
+    blade: 'blades', trap: 'traps', weak: 'weak', shield: 'shields', global: 'globals'
+};
+
+// ─── Slot rendering ───────────────────────────────────────────────────────────
+function addSlot(containerId, section, defaultVal) {
+    const id  = 'slot_' + (slotIdCounter++);
+    const val = (defaultVal !== undefined) ? defaultVal : 0;
+    const slot = { id, section, val, count: 0 };
+    sections[section].push(slot);
+    renderSlot(slot, containerId);
+    calc();
+}
+
+function renderSlot(slot, cid) {
+    const container = document.getElementById(cid);
+    const row = document.createElement('div');
+    row.className = 'buff-slot';
+    row.id = 'row_' + slot.id;
+
+    const valInput = document.createElement('input');
+    valInput.type = 'number';
+    valInput.className = 'buff-val-input';
+    valInput.value = slot.val;
+    valInput.min = 0; valInput.max = 200;
+    valInput.placeholder = '%';
+    valInput.addEventListener('input', () => { slot.val = parseFloat(valInput.value) || 0; calc(); });
+
+    const pctLabel = document.createElement('span');
+    pctLabel.className = 'buff-pct';
+    pctLabel.textContent = '%';
+
+    const btnMinus = document.createElement('button');
+    btnMinus.className = 'btn-icon';
+    btnMinus.textContent = '−';
+    btnMinus.addEventListener('click', () => { slot.count = Math.max(0, slot.count - 1); updateCount(slot); calc(); });
+
+    const countEl = document.createElement('span');
+    countEl.className = 'count zero';
+    countEl.id = 'count_' + slot.id;
+    countEl.textContent = '0';
+
+    const btnPlus = document.createElement('button');
+    btnPlus.className = 'btn-icon';
+    btnPlus.textContent = '+';
+    btnPlus.addEventListener('click', () => { slot.count++; updateCount(slot); calc(); });
+
+    const btnRemove = document.createElement('button');
+    btnRemove.className = 'remove-slot-btn';
+    btnRemove.title = 'Remove slot';
+    btnRemove.textContent = '✕';
+    btnRemove.addEventListener('click', () => {
+        sections[slot.section] = sections[slot.section].filter(s => s.id !== slot.id);
+        row.remove();
+        calc();
+    });
+
+    row.appendChild(valInput);
+    row.appendChild(pctLabel);
+    row.appendChild(btnMinus);
+    row.appendChild(countEl);
+    row.appendChild(btnPlus);
+    row.appendChild(btnRemove);
+    container.appendChild(row);
+}
+
+function updateCount(slot) {
+    const el = document.getElementById('count_' + slot.id);
+    if (!el) return;
+    el.textContent = slot.count;
+    el.className = 'count' + (slot.count === 0 ? ' zero' : '');
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const STAT_FIELDS = ['gear','flat','aura','pierce','critrating','min','max','static','resist','flatresist','blockrating','hp'];
+function getf(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function sectionMult(section, positive = true) {
+    let m = 1;
+    for (const slot of sections[section]) {
+        for (let i = 0; i < slot.count; i++) {
+            m *= positive ? (1 + slot.val / 100) : (1 - slot.val / 100);
+        }
+    }
+    return m;
+}
+
+function resetAll() {
+    for (const slots of Object.values(sections)) {
+        slots.forEach(s => { s.count = 0; updateCount(s); });
+    }
+    calc();
+}
+
+function toggleHelp() {
+    document.getElementById('help-toggle').classList.toggle('open');
+    document.getElementById('help-body').classList.toggle('visible');
+}
+
+// ─── Persist (v4) ─────────────────────────────────────────────────────────────
+function saveData() {
+    const stats = {};
+    STAT_FIELDS.forEach(id => { stats[id] = document.getElementById(id).value; });
+    const slotData = {};
+    for (const [sec, slots] of Object.entries(sections)) {
+        slotData[sec] = slots.map(s => ({ val: s.val, count: s.count }));
+    }
+    try {
+        localStorage.setItem('w101_stats_v4', JSON.stringify(stats));
+        localStorage.setItem('w101_slots_v4', JSON.stringify(slotData));
+    } catch(e) {}
+}
+
+function loadData() {
+    try {
+        const stats = JSON.parse(localStorage.getItem('w101_stats_v4') || '{}');
+        STAT_FIELDS.forEach(id => {
+            if (stats[id] !== undefined) document.getElementById(id).value = stats[id];
+        });
+        const slotData = JSON.parse(localStorage.getItem('w101_slots_v4') || 'null');
+        if (slotData) {
+            for (const [sec, items] of Object.entries(slotData)) {
+                if (!CONTAINER[sec]) continue;
+                items.forEach(item => {
+                    addSlot(CONTAINER[sec], sec, item.val);
+                    const slot = sections[sec][sections[sec].length - 1];
+                    slot.count = item.count || 0;
+                    updateCount(slot);
+                });
+            }
+            return true;
+        }
+    } catch(e) {}
+    return false;
+}
+
+// ─── Validation ───────────────────────────────────────────────────────────────
+const VALIDATION_RULES = {
+    gear:        { min: 0,    max: 1000,    label: 'Damage %' },
+    flat:        { min: 0,    max: 500,     label: 'Flat Damage' },
+    aura:        { min: 0,    max: 100,     label: 'Aura Bonus %' },
+    pierce:      { min: 0,    max: 100,     label: 'Pierce %' },
+    critrating:  { min: 0,    max: 3000,    label: 'Crit Rating' },
+    min:         { min: 0,    max: 99999,   label: 'Min Damage' },
+    max:         { min: 0,    max: 99999,   label: 'Max Damage' },
+    static:      { min: 0,    max: 99999,   label: 'Static Damage' },
+    resist:      { min: -100, max: 100,     label: 'Resist %' },
+    flatresist:  { min: 0,    max: 99999,   label: 'Flat Resist' },
+    blockrating: { min: 0,    max: 9999,    label: 'Crit Block Rating' },
+    hp:          { min: 0,    max: 9999999, label: 'Enemy HP' },
+};
+
+function validateInputs() {
+    let valid = true;
+    for (const [id, rule] of Object.entries(VALIDATION_RULES)) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.classList.remove('invalid');
+        const existing = el.parentElement.nextElementSibling;
+        if (existing && existing.classList.contains('field-error')) existing.remove();
+        const raw = el.value.trim();
+        if (raw === '') continue;
+        const val = parseFloat(raw);
+        if (isNaN(val) || val < rule.min || val > rule.max) {
+            el.classList.add('invalid');
+            const err = document.createElement('div');
+            err.className = 'field-error';
+            err.textContent = `${rule.label}: must be ${rule.min}–${rule.max}`;
+            el.parentElement.insertAdjacentElement('afterend', err);
+            valid = false;
+        }
+    }
+    const minVal = getf('min'), maxVal = getf('max');
+    if (minVal > 0 && maxVal > 0 && minVal > maxVal) {
+        const el = document.getElementById('max');
+        el.classList.add('invalid');
+        const err = document.createElement('div');
+        err.className = 'field-error';
+        err.textContent = 'Max must be ≥ Min';
+        el.parentElement.insertAdjacentElement('afterend', err);
+        valid = false;
+    }
+    return valid;
+}
+
+// ─── Core calculation ─────────────────────────────────────────────────────────
+function calc() {
+    saveData();
+    if (!validateInputs()) return;
+
+    const gear        = getf('gear') / 100;
+    const flat        = getf('flat');
+    const aura        = getf('aura') / 100;
+    const pierce      = getf('pierce') / 100;
+    const critRating  = getf('critrating');
+    const blockRating = getf('blockrating');
+    const resist      = getf('resist') / 100;
+    const flatResist  = getf('flatresist');
+    const hp          = getf('hp');
+
+    let min = getf('min'), max = getf('max');
+    const stat = getf('static');
+    if (stat > 0) { min = max = stat; }
+
+    // ── Crit ──────────────────────────────────────────────────────────────────
+    // Only calculate if both ratings are provided
+    const hasCrit = critRating > 0 && document.getElementById('blockrating').value.trim() !== '';
+    let critChance = 0;
+    let critMult   = 1;
+    if (hasCrit) {
+        // Crit Chance = 3c / (3c + b), capped at 95%
+        critChance = Math.min((3 * critRating) / (3 * critRating + blockRating), 0.95);
+        // Crit Mult = 2 − (3b / (c + 3b)), ranges from 2.0 (b=0) down to 1.0 (b→∞)
+        critMult = 2 - (3 * blockRating) / (critRating + 3 * blockRating);
+    }
+
+    // ── Pierce priority: aura → shields → resist (Final Bastion / KI confirmed) ─
+    // Pierce subtracts from each defensive layer in sequence; leftover carries forward.
+    // Against shields: each shield's % is reduced by the full pierce amount independently.
+    //   e.g. 7% pierce vs 50% tower shield → shield acts as 43%
+    //   If pierce ≥ shield%, the shield is fully negated (0%).
+    // Against resist: pierce that exceeds total shield coverage carries into resist.
+    //   Vulnerabilities (negative resist) are never affected by pierce.
+    let pierceLeft = pierce;
+
+    // ── Buff multipliers ──────────────────────────────────────────────────────
+    const bladeMult  = sectionMult('blade',  true);
+    const trapMult   = sectionMult('trap',   true);
+    const weakMult   = sectionMult('weak',   false);
+    const globalMult = sectionMult('global', true);
+
+    // Apply pierce to each shield individually (pierce reduces each ward by the full pierce amount)
+    let shieldMult = 1;
+    let totalShieldPct = 0;
+    for (const slot of sections['shield']) {
+        for (let i = 0; i < slot.count; i++) {
+            totalShieldPct += slot.val / 100;
+            const effShield = Math.max(0, slot.val / 100 - pierceLeft);
+            shieldMult *= (1 - effShield);
+        }
+    }
+    // Pierce carries into resist only if it exceeds the total shield coverage
+    // i.e. leftover = max(0, pierce - totalShieldPct)
+    const pierceForResist = Math.max(0, pierceLeft - totalShieldPct);
+    const effResist  = resist > 0 ? Math.max(0, resist - pierceForResist) : resist;
+    const resistMult = 1 - effResist;
+
+    // ── Per-hit compute ───────────────────────────────────────────────────────
+    function compute(base) {
+        // Floor at each multiplication step to match game's integer truncation
+        let dmg = Math.floor(base * (1 + gear) + flat);  // gear% on base only; flat added after
+        dmg = Math.floor(dmg * (1 + aura));
+        dmg = Math.floor(dmg * bladeMult);
+        dmg = Math.floor(dmg * globalMult);
+        dmg = Math.floor(dmg * weakMult);
+        dmg = Math.floor(dmg * trapMult);
+        dmg = Math.floor(dmg * shieldMult);
+        dmg = Math.floor(Math.max(0, dmg - flatResist) * resistMult);
+        const normal   = dmg;
+        const critDmg  = Math.floor(dmg * critMult);
+        const expected = normal * (1 - critChance) + critDmg * critChance;
+        return [normal, critDmg, expected];
+    }
+
+    const [nMin, cMin, eMin] = compute(min);
+    const [nMax, cMax, eMax] = compute(max);
+
+    // ── Display helpers ───────────────────────────────────────────────────────
+    function fmtInt(a, b) {
+        return a === b ? a.toLocaleString() : `${a.toLocaleString()} – ${b.toLocaleString()}`;
+    }
+    function fmtRound(a, b) {
+        const ra = Math.round(a), rb = Math.round(b);
+        return ra === rb ? ra.toLocaleString() : `${ra.toLocaleString()} – ${rb.toLocaleString()}`;
+    }
+
+    document.getElementById('out-normal').textContent   = fmtInt(nMin, nMax);
+    document.getElementById('out-crit').textContent     = hasCrit ? fmtInt(cMin, cMax) : '—';
+    document.getElementById('out-expected').textContent = hasCrit ? fmtRound(eMin, eMax) : '—';
+
+    // Crit stats panel
+    const critBlock = document.getElementById('crit-stats-block');
+    if (hasCrit) {
+        critBlock.style.display = '';
+        document.getElementById('out-critpct').textContent  = (critChance * 100).toFixed(1) + '%';
+        document.getElementById('out-critmult').textContent = critMult.toFixed(2) + '×';
+        document.getElementById('crit-fill').style.width   = (critChance * 100) + '%';
+    } else {
+        critBlock.style.display = 'none';
+    }
+
+    // ── Kill check — based on normal damage; crit as fallback ─────────────────
+    const killBox = document.getElementById('kill-box');
+    if (hp > 0) {
+        let cls, msg;
+        if (nMin >= hp) {
+            // Normal hit kills regardless of rolls
+            cls = 'guaranteed';
+            msg = '⚡ Guaranteed Kill';
+        } else if (hasCrit && cMin >= hp) {
+            // Normal doesn't kill, but a crit does
+            cls = 'needs-crit';
+            msg = `◈ Needs Crit  (${(critChance * 100).toFixed(1)}% chance)`;
+        } else if (!hasCrit && nMax >= hp) {
+            // No crit data — max normal roll kills
+            cls = 'needs-crit';
+            msg = '◈ Possible Kill (max roll)';
+        } else {
+            cls = 'no';
+            msg = '✕ Not a Kill';
+        }
+        killBox.innerHTML = `<div class="kill-badge ${cls}">${msg}</div>`;
+    } else {
+        killBox.innerHTML = '';
+    }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('input[type="number"]').forEach(el => el.addEventListener('input', calc));
+
+const loaded = loadData();
+if (!loaded) {
+    for (const [sec, vals] of Object.entries(DEFAULTS)) {
+        vals.forEach(v => addSlot(CONTAINER[sec], sec, v));
+    }
+}
+
+calc();
+</script>
+
+</body>
+</html>
