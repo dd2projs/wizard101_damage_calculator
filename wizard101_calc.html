@@ -397,7 +397,7 @@ input.invalid {
         <p><strong>Flat Damage</strong> — The bottom number in the damage section of your character stat screen (shows as +N).</p>
         <p><strong>Aura Bonus %</strong> — If you have an outgoing damage aura active (like Furnace or Galvanic Field), enter its bonus here.</p>
         <p><strong>Pierce %</strong> — Found in the advanced stats screen. Reduces each shield's effectiveness first (e.g. 7% pierce turns a 50% tower shield into a 43% tower shield). Any pierce beyond what the shields absorb then carries into the enemy's % Resist. Has no effect on flat resist or vulnerabilities.</p>
-        <p><strong>Crit Rating</strong> — The raw number from your character stat screen, not a percentage.</p>
+        <p><strong>Crit Rating</strong> — The raw number from your character stat screen, not a percentage. Enter your <strong>Player Level</strong> below as well — it scales your crit chance (crit chance = 3×(level/100)×crit / (3×(level/100)×crit + block), capped at 95%).</p>
 
         <h3>Spell Damage</h3>
         <p>For spells with a damage range (e.g. 400–460), fill in <strong>Min</strong> and <strong>Max</strong>. For a single fixed value, use <strong>Static</strong> — this overrides Min/Max. Base damage can be found by hovering the card in-game or on the <a href="https://wizard101.fandom.com/wiki/Wizard101_Wiki" target="_blank">Wizard101 Wiki</a>.</p>
@@ -409,7 +409,7 @@ input.invalid {
         <h3>Enemy Stats</h3>
         <p><strong>Resist %</strong> — Visible on the enemy's card in battle. Negative means they're vulnerable to your school.</p>
         <p><strong>Flat Resist</strong> — Uncommon. Some bosses take a flat amount off incoming damage on top of their % resist. Usually noted on the wiki if it applies.</p>
-        <p><strong>Crit Block Rating</strong> — The enemy's raw block rating, found on the <a href="https://wizard101.fandom.com/wiki/Wizard101_Wiki" target="_blank">Wizard101 Wiki</a> enemy page. Combined with your Crit Rating, the calculator works out your real crit chance and damage multiplier. Leave blank to skip crit calculations.</p>
+        <p><strong>Crit Block Rating</strong> — The enemy's raw block rating, found on the <a href="https://wizard101.fandom.com/wiki/Wizard101_Wiki" target="_blank">Wizard101 Wiki</a> enemy page. Combined with your Crit Rating and level, the calculator works out your real crit chance and damage multiplier. Leave at 0 or blank for enemies with no block (you'll get 95% crit chance at max level).</p>
         <p><strong>Enemy HP</strong> — Optional. The kill check tells you if normal damage is enough, or if you need a crit.</p>
     </div>
 </div>
@@ -439,6 +439,10 @@ input.invalid {
     <div class="stat-row">
         <label class="stat-label" for="critrating">Crit Rating<small>from character stat screen</small></label>
         <input type="number" id="critrating" min="0" placeholder="0">
+    </div>
+    <div class="stat-row">
+        <label class="stat-label" for="playerlevel">Player Level<small>affects crit chance (1–170)</small></label>
+        <input type="number" id="playerlevel" min="1" max="170" placeholder="160">
     </div>
 
     <hr class="divider">
@@ -538,6 +542,10 @@ input.invalid {
             <span>Crit Multiplier</span>
             <span id="out-critmult">—</span>
         </div>
+        <div class="crit-label-row" style="margin-top:4px; font-size:10px; opacity:0.7;">
+            <span>Level Factor</span>
+            <span id="out-critlvl">—</span>
+        </div>
     </div>
 
     <div id="kill-box"></div>
@@ -553,7 +561,7 @@ input.invalid {
         <div class="step"><span class="sn">7.</span><span><code>× shields</code> — each: × (1−max(0, shield%−pierce%))</span></div>
         <div class="step"><span class="sn">8.</span><span><code>− flatResist</code></span></div>
         <div class="step"><span class="sn">9.</span><span><code>× (1−effResist%)</code> — pierce carries into resist only if it exceeds total shield coverage</span></div>
-        <div class="step"><span class="sn">10.</span><span><code>× critMult</code> = <code>2 − 3b/(c+3b)</code> if crit</span></div>
+        <div class="step"><span class="sn">10.</span><span><code>× critMult</code> = <code>2 − 3b/(c+3b)</code> if crit; <code>critChance = 3lc/(3lc+b)</code>, l=level/100, cap 95%</span></div>
     </div>
 </div>
 
@@ -566,7 +574,7 @@ input.invalid {
 //   c = player's Crit Rating (raw, from stat screen)
 //   b = enemy's Crit Block Rating (raw, from wiki)
 //
-//   Crit Chance  = 3c / (3c + b)   capped at 95%
+//   Crit Chance  = (3*l*c) / (3*l*c + b)   capped at 95%   (l = min(level/100, 1.0))
 //   Crit Mult    = 2 − (3b / (c + 3b))   ranges from 1.0 (fully blocked) to 2.0 (no block)
 //
 //   These are independent. Crit Chance is the probability of rolling a crit.
@@ -677,7 +685,7 @@ function updateCount(slot) {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const STAT_FIELDS = ['gear','flat','aura','pierce','critrating','min','max','static','resist','flatresist','blockrating','hp'];
+const STAT_FIELDS = ['gear','flat','aura','pierce','critrating','playerlevel','min','max','static','resist','flatresist','blockrating','hp'];
 function getf(id) { return parseFloat(document.getElementById(id).value) || 0; }
 
 function sectionMult(section, positive = true) {
@@ -711,18 +719,18 @@ function saveData() {
         slotData[sec] = slots.map(s => ({ val: s.val, count: s.count }));
     }
     try {
-        localStorage.setItem('w101_stats_v4', JSON.stringify(stats));
-        localStorage.setItem('w101_slots_v4', JSON.stringify(slotData));
+        localStorage.setItem('w101_stats_v5', JSON.stringify(stats));
+        localStorage.setItem('w101_slots_v5', JSON.stringify(slotData));
     } catch(e) {}
 }
 
 function loadData() {
     try {
-        const stats = JSON.parse(localStorage.getItem('w101_stats_v4') || '{}');
+        const stats = JSON.parse(localStorage.getItem('w101_stats_v5') || '{}');
         STAT_FIELDS.forEach(id => {
             if (stats[id] !== undefined) document.getElementById(id).value = stats[id];
         });
-        const slotData = JSON.parse(localStorage.getItem('w101_slots_v4') || 'null');
+        const slotData = JSON.parse(localStorage.getItem('w101_slots_v5') || 'null');
         if (slotData) {
             for (const [sec, items] of Object.entries(slotData)) {
                 if (!CONTAINER[sec]) continue;
@@ -746,6 +754,7 @@ const VALIDATION_RULES = {
     aura:        { min: 0,    max: 100,     label: 'Aura Bonus %' },
     pierce:      { min: 0,    max: 100,     label: 'Pierce %' },
     critrating:  { min: 0,    max: 3000,    label: 'Crit Rating' },
+    playerlevel: { min: 1,    max: 170,     label: 'Player Level' },
     min:         { min: 0,    max: 99999,   label: 'Min Damage' },
     max:         { min: 0,    max: 99999,   label: 'Max Damage' },
     static:      { min: 0,    max: 99999,   label: 'Static Damage' },
@@ -799,6 +808,9 @@ function calc() {
     const pierce      = getf('pierce') / 100;
     const critRating  = getf('critrating');
     const blockRating = getf('blockrating');
+    // l = player level / 100, capped at 1.0 (Fall 2020 update formula, per Ratbeard/Ravenwood Academy)
+    const rawLevel    = getf('playerlevel') || 160;
+    const l           = Math.min(rawLevel / 100, 1.0);
     const resist      = getf('resist') / 100;
     const flatResist  = getf('flatresist');
     const hp          = getf('hp');
@@ -809,12 +821,14 @@ function calc() {
 
     // ── Crit ──────────────────────────────────────────────────────────────────
     // Only calculate if both ratings are provided
-    const hasCrit = critRating > 0 && document.getElementById('blockrating').value.trim() !== '';
+    // hasCrit only requires a crit rating; block defaults to 0 (no block) if field is empty
+    const hasCrit = critRating > 0;
     let critChance = 0;
     let critMult   = 1;
     if (hasCrit) {
-        // Crit Chance = 3c / (3c + b), capped at 95%
-        critChance = Math.min((3 * critRating) / (3 * critRating + blockRating), 0.95);
+        // Crit Chance = (3 * l * c) / (3 * l * c + b), capped at 95%  (l = min(level/100, 1))
+        const lc = 3 * l * critRating;
+        critChance = Math.min(lc / (lc + blockRating), 0.95);
         // Crit Mult = 2 − (3b / (c + 3b)), ranges from 2.0 (b=0) down to 1.0 (b→∞)
         critMult = 2 - (3 * blockRating) / (critRating + 3 * blockRating);
     }
@@ -889,6 +903,7 @@ function calc() {
         critBlock.style.display = '';
         document.getElementById('out-critpct').textContent  = (critChance * 100).toFixed(1) + '%';
         document.getElementById('out-critmult').textContent = critMult.toFixed(2) + '×';
+        document.getElementById('out-critlvl').textContent  = 'Level ' + Math.round(rawLevel) + ' (l=' + l.toFixed(2) + ')';
         document.getElementById('crit-fill').style.width   = (critChance * 100) + '%';
     } else {
         critBlock.style.display = 'none';
